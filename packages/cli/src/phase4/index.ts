@@ -204,8 +204,9 @@ export async function runPhase4OwnerCommand(argv: readonly string[], cwd = proce
     out: (line) => process.stdout.write(line),
     err: (line) => process.stderr.write(line),
     async request(path, body) {
-      const stat = await lstat(socketPath).catch(() => undefined);
-      if (!stat) throw Error(noOwnerSocket(socketPath));
+      const stat = await lstat(socketPath).catch((error: NodeJS.ErrnoException) => {
+        throw error.code === "ENOENT" ? Error(noOwnerSocket(socketPath)) : error;
+      });
       if (!stat.isSocket() || (process.getuid && stat.uid !== process.getuid()))
         throw Error("Owner socket is unavailable.");
       const result = await send({

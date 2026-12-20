@@ -1,3 +1,5 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runPhase4OwnerCommand } from "../src/phase4/index.ts";
 // Imported here too, so the command's own lazy import of it is already loaded when a test runs.
@@ -41,6 +43,20 @@ describe("Phase 4 commands when factory up isn't there to answer", () => {
     expect(json.code).toBe(1);
     expect(JSON.parse(json.stdout)).toEqual({ ok: false, error: said });
   });
+
+  // Windows reports a path under a file as missing (ENOENT), not as ENOTDIR.
+  it.skipIf(process.platform === "win32")(
+    "keeps any other file-system error as it is",
+    async () => {
+      const dir = stateDir();
+      dirs.push(dir);
+      const file = join(dir, "not-a-directory");
+      writeFileSync(file, "");
+      const out = await status(file);
+      expect(out.code).toBe(1);
+      expect(out.stderr).toMatch(/^ENOTDIR/);
+    },
+  );
 
   // Windows has no Unix sockets to leave behind.
   it.skipIf(process.platform === "win32")(
