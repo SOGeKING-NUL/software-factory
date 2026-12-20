@@ -98,6 +98,10 @@ describe("conditions and templates", () => {
       ok: true,
       value: "Fixes w_1 (docs)",
     });
+    expect(renderTemplate("{{ work.title }} - {{ triage.class }}", scope)).toEqual({
+      ok: true,
+      value: "t - docs",
+    });
     expect(
       renderValue({ draft: true, title: "{{ work.title }}", list: ["{{ risk.tier }}"] }, scope),
     ).toEqual({

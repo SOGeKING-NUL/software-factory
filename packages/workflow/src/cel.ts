@@ -337,7 +337,8 @@ export function isTemplate(text: string): boolean {
  */
 export function renderTemplate(text: string, scope: CelScope): CelResult<unknown> {
   const whole = /^\s*\{\{([\s\S]*?)\}\}\s*$/.exec(text);
-  if (whole) return evalCel((whole[1] ?? "").trim(), scope, "any");
+  // "{{ a }} - {{ b }}" matches too, but it is two templates with text between them.
+  if (whole && !whole[1]?.includes("{{")) return evalCel((whole[1] ?? "").trim(), scope, "any");
   let out = "";
   let last = 0;
   while (last < text.length) {
