@@ -48,6 +48,12 @@ export type OwnerResult =
 const START_HINT =
   "Start `factory up` (with --state-dir if it keeps its state elsewhere), or pass the --state-dir it uses.";
 
+/** What every owner-socket command says when `factory up` isn't there to answer. */
+export const noOwnerSocket = (socketPath: string) =>
+  `factory up isn't running here: there is no owner socket at ${socketPath}. ${START_HINT}`;
+export const ownerNotListening = (socketPath: string) =>
+  `factory up isn't running here: nothing answers on ${socketPath} (the socket is left over from a factory up that stopped). ${START_HINT}`;
+
 /**
  * POSTs `body` as JSON to `path` on the owner socket. Never throws. The answer's body is parsed as
  * JSON (undefined when it isn't), and never echoed by this module: a login code travels in it.
@@ -76,10 +82,7 @@ export async function postOwner(
         `${socketPath} belongs to another user (uid ${stat.uid}), so it can't be your factory up's owner socket. Nothing was sent.`,
       );
   } catch {
-    return unreachable(
-      "no_socket",
-      `factory up isn't running here: there is no owner socket at ${socketPath}. ${START_HINT}`,
-    );
+    return unreachable("no_socket", noOwnerSocket(socketPath));
   }
   const timeoutMs = options.timeoutMs ?? OWNER_SOCKET_TIMEOUT_MS;
   const result = await send({
@@ -96,10 +99,7 @@ export async function postOwner(
         "timeout",
         `factory up didn't answer on ${socketPath} within ${timeoutMs < 1000 ? `${timeoutMs} ms` : `${Math.round(timeoutMs / 1000)} s`}. Is it stuck? It may still have acted on the request: check before you retry.`,
       );
-    return unreachable(
-      "not_listening",
-      `factory up isn't running here: nothing answers on ${socketPath} (the socket is left over from a factory up that stopped). ${START_HINT}`,
-    );
+    return unreachable("not_listening", ownerNotListening(socketPath));
   }
   const text = new TextDecoder().decode(result.value.body);
   let parsed: unknown;

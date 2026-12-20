@@ -192,15 +192,20 @@ export async function runPhase4OwnerCommand(argv: readonly string[], cwd = proce
     return 2;
   }
   const args = argv.filter((_, i) => index < 0 || (i !== index && i !== index + 1));
-  const { OWNER_SOCKET_HEADERS, OWNER_SOCKET_TIMEOUT_MS, ownerSocketPath } = await import(
-    "../team-client.ts"
-  );
+  const {
+    OWNER_SOCKET_HEADERS,
+    OWNER_SOCKET_TIMEOUT_MS,
+    noOwnerSocket,
+    ownerNotListening,
+    ownerSocketPath,
+  } = await import("../team-client.ts");
   const socketPath = ownerSocketPath(cwd, stateDir);
   return runPhase4Command(args, {
     out: (line) => process.stdout.write(line),
     err: (line) => process.stderr.write(line),
     async request(path, body) {
-      const stat = await lstat(socketPath);
+      const stat = await lstat(socketPath).catch(() => undefined);
+      if (!stat) throw Error(noOwnerSocket(socketPath));
       if (!stat.isSocket() || (process.getuid && stat.uid !== process.getuid()))
         throw Error("Owner socket is unavailable.");
       const result = await send({
@@ -211,7 +216,12 @@ export async function runPhase4OwnerCommand(argv: readonly string[], cwd = proce
         timeoutMs: OWNER_SOCKET_TIMEOUT_MS,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       });
-      if (!result.ok) throw Error(result.error.message);
+      if (!result.ok)
+        throw Error(
+          result.error.code === "unreachable"
+            ? ownerNotListening(socketPath)
+            : result.error.message,
+        );
       let decoded: unknown;
       try {
         decoded = JSON.parse(new TextDecoder().decode(result.value.body));
