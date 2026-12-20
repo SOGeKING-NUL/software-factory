@@ -299,6 +299,9 @@ function ownsWindow(
   return proof !== undefined && can?.(proof, actor, windowOwner(scope).action) === true;
 }
 
+/** The longest reason `budget.reserved` records (events.schema.json). */
+const MAX_REASON = 2000;
+
 /**
  * An over-budget retry (ADR-0019 §6): by the refusing window's owner only, with a reason of at
  * least 10 characters. It admits the run past the window the block names; the run still
@@ -324,6 +327,8 @@ export function overBudget(
       "reason_required",
       "Starting a run over budget needs a reason of at least 10 characters.",
     );
+  if (reason.trim().length > MAX_REASON)
+    refuse("invalid_decision", `A reason is at most ${MAX_REASON} characters.`);
   if (!ownsWindow(m, actor, proof, b.scope))
     refuse(
       "not_eligible",

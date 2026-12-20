@@ -626,6 +626,9 @@ describe("an over-budget retry (ADR-0019 condition 6)", () => {
     expect((await t.view(second)).current).toMatchObject({ reason: "budget_exceeded" });
     // A reason is needed.
     expect(await act(second, overBudget("too short"), MAX, PROOF.max)).toBe("reason_required");
+    expect(await act(second, overBudget("x".repeat(2001)), MAX, PROOF.max)).toBe(
+      "invalid_decision",
+    );
     // A maintainer owns the repository's windows.
     expect(await act(second, overBudget(why), MAX, PROOF.max)).toBe("ok");
     expect(await reserved(t, second)).toEqual([
