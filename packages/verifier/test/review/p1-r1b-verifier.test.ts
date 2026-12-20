@@ -279,37 +279,44 @@ describe("VFR-03: fail_to_pass cannot pass when the new test cannot load on base
     expect(outcome).toMatchObject({ result: "pass" });
   });
 
-  it("VFR-03: Go, the test calls a function the change adds", async () => {
-    const pkg = "example.test/calc";
-    const lines = (events: object[]) => events.map((event) => JSON.stringify(event)).join("\n");
-    const outcome = await run(
-      "calc_test.go",
-      { "calc_test.go": 'package calc\n\nimport "testing"\n\nfunc TestMul(t *testing.T) {}\n' },
-      {
-        code: 1,
-        report: lines([
-          {
-            ImportPath: `${pkg} [${pkg}.test]`,
-            Action: "build-output",
-            Output: "undefined: Mul\n",
-          },
-          { ImportPath: `${pkg} [${pkg}.test]`, Action: "build-fail" },
-          { Action: "start", Package: pkg },
-          { Action: "fail", Package: pkg, Elapsed: 0, FailedBuild: `${pkg} [${pkg}.test]` },
-        ]),
-      },
-      {
-        code: 0,
-        report: lines([
-          { Action: "run", Package: pkg, Test: "TestMul" },
-          { Action: "pass", Package: pkg, Test: "TestMul", Elapsed: 0 },
-          { Action: "pass", Package: pkg, Elapsed: 0.2 },
-        ]),
-      },
-    );
-    // Got: { result: "inconclusive", summary: "Base test run had no executed tests" }.
-    expect(outcome).toMatchObject({ result: "pass" });
-  });
+  // Go names the failed build after the package under test, or after its external `_test` package.
+  it.each(["calc", "calc_test"])(
+    "VFR-03: Go, a test in package %s calls a function the change adds",
+    async (name) => {
+      const pkg = "example.test/calc";
+      const build = `example.test/${name} [${pkg}.test]`;
+      const lines = (events: object[]) => events.map((event) => JSON.stringify(event)).join("\n");
+      const outcome = await run(
+        "calc_test.go",
+        {
+          "calc_test.go": `package ${name}\n\nimport "testing"\n\nfunc TestMul(t *testing.T) {}\n`,
+        },
+        {
+          code: 1,
+          report: lines([
+            {
+              ImportPath: build,
+              Action: "build-output",
+              Output: "undefined: Mul\n",
+            },
+            { ImportPath: build, Action: "build-fail" },
+            { Action: "start", Package: pkg },
+            { Action: "fail", Package: pkg, Elapsed: 0, FailedBuild: build },
+          ]),
+        },
+        {
+          code: 0,
+          report: lines([
+            { Action: "run", Package: pkg, Test: "TestMul" },
+            { Action: "pass", Package: pkg, Test: "TestMul", Elapsed: 0 },
+            { Action: "pass", Package: pkg, Elapsed: 0.2 },
+          ]),
+        },
+      );
+      // Got: { result: "inconclusive", summary: "Base test run had no executed tests" }.
+      expect(outcome).toMatchObject({ result: "pass" });
+    },
+  );
 });
 
 describe("VFR-04: the default verifier box has no resource limits", () => {

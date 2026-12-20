@@ -77,7 +77,9 @@ export function parseGoReport(report: string, packageBuildFailures?: Set<string>
     if (
       typeof event?.Package === "string" &&
       event.Action === "fail" &&
-      event.FailedBuild === `${event.Package} [${event.Package}.test]`
+      // The package's own tests, or its external `_test` package.
+      (event.FailedBuild === `${event.Package} [${event.Package}.test]` ||
+        event.FailedBuild === `${event.Package}_test [${event.Package}.test]`)
     ) {
       packageBuildFailures?.add(event.Package);
     }
