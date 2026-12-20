@@ -1,4 +1,4 @@
-import type { ExecResult } from "@agentrail/gates";
+import type { ChangeFile, ExecResult } from "@agentrail/gates";
 import { describe, expect, it, vi } from "vitest";
 import {
   createCommandEvaluator,
@@ -251,6 +251,50 @@ describe("secret scan", () => {
       "@@ -2,3 +2,3 @@\n context\n-removed\n+added\n context\n";
     expect(addedLineNumbers(diff, new Set(["café.py"])).get("café.py")).toEqual(new Set([3]));
     expect(() => addedLineNumbers(diff.slice(0, -10), new Set(["café.py"]))).toThrow();
+  });
+
+  describe("submodules", () => {
+    const lib = { ...testFile, path: "vendor/lib", status: "added" as const, added: 1, removed: 0 };
+    const added =
+      "diff --git a/vendor/lib b/vendor/lib\nnew file mode 160000\nindex 0000000..1111111\n" +
+      "--- /dev/null\n+++ b/vendor/lib\n@@ -0,0 +1 @@\n+Subproject commit 1111111\n";
+    const bumped =
+      "diff --git a/vendor/lib b/vendor/lib\nindex 1111111..2222222 160000\n" +
+      "--- a/vendor/lib\n+++ b/vendor/lib\n@@ -1 +1 @@\n-Subproject commit 1111111\n+Subproject commit 2222222\n";
+    const run = async (files: ChangeFile[], contents: Record<string, string>, patch: string) => {
+      const workspace = fakeWorkspace();
+      workspace.exec.mockResolvedValueOnce(exit(0));
+      workspace.readFile.mockResolvedValueOnce(encode("[]"));
+      const outcome = await secretScanEvaluator.evaluate(
+        gateContext(
+          { kind: "builtin.secret_scan", enforcement: "hard_mandatory" },
+          { workspace, change: { ...fakeChange, files }, reader: reader(contents, patch) },
+        ),
+      );
+      const scanned = workspace.writeFile.mock.calls
+        .map((call) => call[1])
+        .filter((path) => path.startsWith("input/"));
+      return { outcome, scanned };
+    };
+
+    it("skips an added or updated submodule and scans the rest", async () => {
+      const modules = { ...testFile, path: ".gitmodules", status: "added" as const };
+      const one = await run([modules, lib], { ".gitmodules": "[submodule]\n" }, added);
+      expect(one.outcome.result).toBe("pass");
+      expect(one.scanned).toEqual(["input/.gitmodules"]);
+
+      const two = await run([{ ...lib, status: "modified", removed: 1 }], {}, bumped);
+      expect(two.outcome).toMatchObject({ result: "pass", summary: "No added content to scan" });
+    });
+
+    it("still refuses a file it cannot read, whatever the file's text says", async () => {
+      const text = "diff --git a/vendor/lib b/vendor/lib\nnew file mode 100644\n";
+      const patch = `${text}--- /dev/null\n+++ b/vendor/lib\n@@ -0,0 +1 @@\n+new file mode 160000\n`;
+      expect((await run([lib], {}, patch)).outcome).toMatchObject({
+        result: "error",
+        summary: "Secret scan could not read an added or modified file at head",
+      });
+    });
   });
 
   it("masks all other lines and stores locations without scanner payload fields", async () => {

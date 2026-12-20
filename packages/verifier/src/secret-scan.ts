@@ -72,6 +72,18 @@ export function addedLineNumbers(patch: string, paths: ReadonlySet<string>) {
   return additions;
 }
 
+/** Paths whose entry at head is a submodule: a commit id, with no content in this repository. */
+function submodulePaths(patch: string) {
+  const paths = new Set<string | undefined>();
+  // Lines inside a hunk start with "+", "-", " " or "\\", so file content can't look like a header.
+  for (const section of patch.split(/^diff --git /m).slice(1)) {
+    const header = section.split(/^@@ /m, 1)[0] ?? "";
+    if (/^(?:new file mode|new mode|index \S+) 160000$/m.test(header))
+      paths.add(patchPath(/^\+\+\+ (.*)$/m.exec(header)?.[1] ?? ""));
+  }
+  return paths;
+}
+
 function addedContent(file: ChangeFile, bytes: Uint8Array, lines: ReadonlySet<number> | undefined) {
   if (file.status === "added" || file.binary) return bytes;
   if (!lines || lines.size !== file.added) {
@@ -150,16 +162,21 @@ export const secretScanEvaluator: GateEvaluator = {
         ? addedLineNumbers(await ctx.reader.patch(), modified)
         : new Map();
       await workspace.installScanner();
+      let written = 0;
       for (const file of files) {
         signal.throwIfAborted();
         const path = relativePath(file.path);
         if (path === "." || path !== file.path)
           throw new VerifierError("Secret scan received an invalid file path");
         const bytes = await ctx.reader.readFile("head", path);
-        if (!bytes)
+        if (!bytes) {
+          if (submodulePaths(await ctx.reader.patch()).has(path)) continue;
           throw new VerifierError("Secret scan could not read an added or modified file at head");
+        }
         await write("head", `input/${path}`, addedContent(file, bytes, additions.get(path)));
+        written++;
       }
+      if (!written) return { result: "pass", summary: "No added content to scan" };
       await write("head", "control/rules.toml", encode.encode("[extend]\nuseDefault = true\n"));
       const result = await workspace.exec(
         "head",
