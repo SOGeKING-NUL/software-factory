@@ -318,6 +318,22 @@ describe("authenticated vendor payloads", () => {
         },
       ],
     });
+    const escaped = {
+      ...slackMention,
+      event: { ...slackMention.event, text: "Fix List&lt;T&gt; when a &amp;&amp; b, not &amp;lt;" },
+    };
+    expect(
+      slackAdapter.parse({
+        sourceId,
+        provider: "slack",
+        auth: "connection",
+        transport: "socket_mode",
+        eventKey: slackMention.event_id,
+        receivedAt: now,
+        headers: {},
+        body: encoder.encode(JSON.stringify(escaped)),
+      }),
+    ).toMatchObject({ observations: [{ title: "Fix List<T> when a && b, not &lt;" }] });
     const verified = slackAdapter.verify(
       signed(fixtures[3], { type: "url_verification", challenge: "test-challenge" }),
       secrets,

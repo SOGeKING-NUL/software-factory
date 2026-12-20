@@ -79,7 +79,14 @@ export const slackAdapter = signedAdapter({
       mention ? event?.user : body.user_id,
       mention && (event?.bot_id !== undefined || event?.subtype === "bot_message"),
     );
-    const message = string(mention ? event?.text : body.text)?.trim();
+    // Slack escapes these three characters in message text; `&amp;` goes last so `&amp;lt;` stays `&lt;`.
+    const said = mention
+      ? string(event?.text)
+          ?.replaceAll("&lt;", "<")
+          .replaceAll("&gt;", ">")
+          .replaceAll("&amp;", "&")
+      : string(body.text);
+    const message = said?.trim();
     return {
       ok: true,
       observations: [
