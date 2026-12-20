@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -130,6 +131,19 @@ it("recovers a previous tree after a writer exits between renames", async () => 
   expect((await add([file])).ok).toBe(true);
   expect(readFileSync(join(repo, ".factory/keep"), "utf8")).toBe("original");
   expect(existsSync(guard)).toBe(false);
+});
+
+it("removes files a new pack version dropped or renamed, but keeps edited ones", async () => {
+  const at = (path: string) => join(repo, ".factory", path);
+  const named = (name: string) => ({ ...file, path: `skills/${name}.md` });
+  expect((await add([file, named("old"), named("edited")])).ok).toBe(true);
+  writeFileSync(at("skills/edited.md"), "my change");
+  const input = join(repo, "input.json");
+  writeFileSync(input, JSON.stringify({ ...pack([file, named("new")]), version: "2" }));
+  expect((await addPack(repo, input, accept)).ok).toBe(true);
+  expect(readdirSync(at("skills")).sort()).toEqual(["demo.md", "edited.md", "new.md"]);
+  expect(readFileSync(at("skills/edited.md"), "utf8")).toBe("my change");
+  expect((await verifyPacks(repo)).ok).toBe(true);
 });
 
 it("installs independently locked packs and rejects replacement at the same version", async () => {

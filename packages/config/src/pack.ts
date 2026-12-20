@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { parse } from "yaml";
@@ -94,6 +94,14 @@ export function addPack(repo: string, source: string, validateTree: Validator, l
           if (m.files.some((f) => f.path.toLowerCase() === pin.path.toLowerCase()))
             throw new Error(`Target owned by ${pack.name}: ${pin.path}`);
         }
+      // Files the new version no longer ships. One that was edited since is the user's, so it stays.
+      for (const pin of previous?.files ?? [])
+        if (
+          !files.has(pin.path) &&
+          stat(join(stage, pin.path)) &&
+          digest(readInside(stage, pin.path)) === pin.sha256
+        )
+          rmSync(join(stage, pin.path));
       let changed = false;
       for (const [path, bytes] of files)
         if (put(stage, path, bytes).action !== "unchanged") changed = true;
