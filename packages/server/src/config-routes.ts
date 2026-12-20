@@ -359,8 +359,9 @@ export function validateOverlay(
     }
 
     if (format !== "yaml" && format !== "json") continue;
-    // The desktop daemon reads this file and checks it; it has no document kind.
-    if (rel === WORKTREE_CONFIG_FILE) continue;
+    // The desktop daemon reads this file and checks it; it has no document kind. One in this save
+    // is still checked, because `applyConfig` files a document by its kind, whatever its name.
+    if (rel === WORKTREE_CONFIG_FILE && !changes.some((change) => change.path === rel)) continue;
     let parsed: unknown;
     try {
       parsed = format === "json" ? JSON.parse(content) : parseYaml(content);

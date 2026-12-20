@@ -241,6 +241,14 @@ describe("Config Studio draft rehearsal", () => {
       const { json } = await rehearse(app(dir), { title: "Fix checkout rounding" });
       expect(json.diagnostics).toEqual([]);
       expect(json.ok).toBe(true);
+
+      // A document saved under that name would be filed by its kind, so it is still checked.
+      const disguised = await rehearse(app(dir), {
+        title: "Fix checkout rounding",
+        files: [{ path: "worktree.yaml", content: RUNNER_YAML.replace("spec:", "spec: 1 #") }],
+      });
+      expect(disguised.json.ok).toBe(false);
+      expect(disguised.json.diagnostics[0]).toMatchObject({ path: "worktree.yaml" });
     },
     ENGINE_TIMEOUT,
   );
