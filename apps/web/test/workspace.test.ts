@@ -494,6 +494,18 @@ describe("terminal screen", () => {
     expect(text(screen)[0]).toBe("abcd");
   });
 
+  it("restores a saved cursor inside a screen that got shorter", () => {
+    for (const [save, restore] of [
+      ["\u001b7", "\u001b8"],
+      ["\u001b[s", "\u001b[u"],
+    ]) {
+      const screen = draw(`a\r\nb\r\nc\r\nd${save}`);
+      screen.resize({ cols: 20, rows: 2 });
+      screen.write(`${restore}!`);
+      expect(text(screen).at(-1)).toBe("d!");
+    }
+  });
+
   it("gives the same screen however the output is cut up, and never throws", () => {
     const piece = fc.constantFrom(
       ..."ab 漢😀é\r\n\t\b".split(""),

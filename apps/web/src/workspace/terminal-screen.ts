@@ -307,6 +307,7 @@ export function createScreen(
         break;
       case "u":
         ({ row, col, style } = saved);
+        row = Math.min(row, rows - 1);
         break;
       case "n":
         if (first === 6) options.onReply?.(`${ESC}[${row + 1};${at + 1}R`);
