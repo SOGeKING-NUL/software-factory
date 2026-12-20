@@ -1,0 +1,14 @@
+apiVersion: factory/v1beta1
+kind: Factory
+metadata: { name: demo }
+spec:
+  intake:
+    sources:
+      - type: github.issue_labeled
+        when: "work.labels.exists(l, l == 'factory')"
+        workflow: dev.issue-to-pr@1
+  pools:
+    laptop: { providers: [{ type: docker, isolation: container }] }
+  routing:
+    - { default: laptop }
+  defaults: { runner: default }

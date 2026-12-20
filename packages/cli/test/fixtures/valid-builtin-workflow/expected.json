@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "root": ".factory",
+  "files": [
+    ".factory/factory.yaml",
+    ".factory/runners/default.yaml"
+  ],
+  "problems": [],
+  "summary": {
+    "errors": 0,
+    "warnings": 0,
+    "files": 2
+  },
+  "seams": {
+    "schemas": {
+      "name": "contracts v1beta1",
+      "stub": false
+    },
+    "cel": {
+      "name": "cel-go Wasm",
+      "stub": false
+    }
+  },
+  "teamPolicy": null
+}

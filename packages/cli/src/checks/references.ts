@@ -105,7 +105,8 @@ export function checkReferences(
   names.set("profile", repoNames("TaskProfile"));
   names.set("runner", repoNames("Runner"));
   names.set("router", repoNames("ModelRouter"));
-  names.set("workflow", repoNames("WorkflowTemplate"));
+  const workflows = [...entriesOf(ws, "WorkflowTemplate"), ...builtinEntries()];
+  names.set("workflow", new Set(workflows.flatMap((e) => e.name ?? [])));
   const factory = entriesOf(ws, "Factory")[0]?.data;
   const inlinePools =
     isRec(factory) && isRec(factory.spec) && isRec(factory.spec.pools)
@@ -158,13 +159,13 @@ export function checkReferences(
             entry,
             severity,
             "unknown-workflow",
-            `no workflow named ${JSON.stringify(value)} in .factory/workflows`,
+            `no workflow named ${JSON.stringify(value)} in .factory/workflows or the built-in templates`,
             path,
             "value",
             { hint: referenceHint("workflow", bare, existing) },
           );
         } else if (version !== undefined) {
-          const versions = [...entriesOf(ws, "WorkflowTemplate"), ...builtinEntries()]
+          const versions = workflows
             .filter((e) => e.name === bare)
             .flatMap((e) => versionOf(e) ?? []);
           if (!versions.includes(version))

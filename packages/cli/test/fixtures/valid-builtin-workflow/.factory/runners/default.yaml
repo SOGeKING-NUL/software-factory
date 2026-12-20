@@ -1,0 +1,6 @@
+apiVersion: factory/v1beta1
+kind: Runner
+metadata: { name: default }
+spec:
+  resources: { cpu: 4, memory_gb: 8 }
+  verify_commands: { test: bun test }

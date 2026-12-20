@@ -1,0 +1,1 @@
+factory validate: ok. 0 errors, 0 warnings in 2 files.
