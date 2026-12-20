@@ -13,11 +13,22 @@
   "problems": [
     {
       "severity": "error",
+      "code": "unknown-workflow",
+      "message": "no version 9 of workflow \"dev.issue-to-pr\" in .factory/workflows or the built-in templates",
+      "hint": "Versions that exist: 1.",
+      "file": ".factory/factory.yaml",
+      "line": 8,
+      "column": 41,
+      "pointer": "/spec/intake/sources/1/workflow",
+      "keyword": null
+    },
+    {
+      "severity": "error",
       "code": "unknown-pool",
       "message": "unknown pool \"gpu\": not in factory.yaml's `pools` or in .factory/pools/",
       "hint": "Use one of the pools that exist: \"laptop\"; or define \"gpu\".",
       "file": ".factory/factory.yaml",
-      "line": 10,
+      "line": 12,
       "column": 48,
       "pointer": "/spec/routing/0/pool",
       "keyword": null
@@ -123,7 +134,7 @@
     }
   ],
   "summary": {
-    "errors": 9,
+    "errors": 10,
     "warnings": 1,
     "files": 7
   },

@@ -3,7 +3,9 @@ kind: Factory
 metadata: { name: demo }
 spec:
   intake:
-    sources: [{ type: github.issue_labeled, workflow: dev.issue-to-pr }]
+    sources:
+      - { type: github.issue_labeled, workflow: dev.issue-to-pr@1 }
+      - { type: github.issue, workflow: dev.issue-to-pr@9 }
   pools:
     laptop: { providers: [{ type: docker, isolation: container }] }
   routing:

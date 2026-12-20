@@ -1,4 +1,5 @@
-.factory/factory.yaml:10:48  error  unknown pool "gpu": not in factory.yaml's `pools` or in .factory/pools/  [unknown-pool]
+.factory/factory.yaml:8:41  error  no version 9 of workflow "dev.issue-to-pr" in .factory/workflows or the built-in templates  [unknown-workflow]
+.factory/factory.yaml:12:48  error  unknown pool "gpu": not in factory.yaml's `pools` or in .factory/pools/  [unknown-pool]
 .factory/runners/default.yaml:6:9  error  unknown pool "gpu": not in factory.yaml's `pools` or in .factory/pools/  [unknown-pool]
 .factory/workflows/dev.issue-to-pr.yaml:5:23  error  unknown runner "nonexistent-runner": no file in .factory/runners/ has that metadata.name  [unknown-runner]
 .factory/workflows/dev.issue-to-pr.yaml:9:43  error  unknown task profile "no-such-profile": no file in .factory/profiles/ has that metadata.name  [unknown-profile]
@@ -9,4 +10,4 @@
 .factory/workflows/dev.issue-to-pr.yaml:18:43  error  rubric file rubrics/missing.md not found under .factory/  [missing-rubric]
 .factory/workflows/dev.issue-to-pr.yaml:20:69  warning  "patch" isn't declared under `spec.artifacts`  [unknown-artifact]
 
-factory validate: failed. 9 errors, 1 warning in 7 files.
+factory validate: failed. 10 errors, 1 warning in 7 files.

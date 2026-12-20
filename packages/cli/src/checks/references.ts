@@ -5,7 +5,7 @@ import type { Reporter } from "../report.ts";
 import type { Kind } from "../seams.ts";
 import { hasTemplate, isRec, matchPath, suggest, walkStrings } from "../util.ts";
 import { type DocEntry, entriesOf, type Workspace } from "../workspace.ts";
-import type { Effective } from "./extends.ts";
+import { builtinEntries, type Effective, versionOf } from "./extends.ts";
 
 type Target =
   | "gate"
@@ -152,7 +152,7 @@ export function checkReferences(
       }
       const existing = names.get(site.target) ?? new Set<string>();
       if (site.target === "workflow") {
-        const bare = value.split("@")[0] as string;
+        const [bare, version] = value.split("@") as [string, string | undefined];
         if (!existing.has(bare)) {
           r.add(
             entry,
@@ -163,6 +163,20 @@ export function checkReferences(
             "value",
             { hint: referenceHint("workflow", bare, existing) },
           );
+        } else if (version !== undefined) {
+          const versions = [...entriesOf(ws, "WorkflowTemplate"), ...builtinEntries()]
+            .filter((e) => e.name === bare)
+            .flatMap((e) => versionOf(e) ?? []);
+          if (!versions.includes(version))
+            r.add(
+              entry,
+              severity,
+              "unknown-workflow",
+              `no version ${version} of workflow ${JSON.stringify(bare)} in .factory/workflows or the built-in templates`,
+              path,
+              "value",
+              { hint: `Versions that exist: ${[...new Set(versions)].sort().join(", ")}.` },
+            );
         }
         return;
       }
