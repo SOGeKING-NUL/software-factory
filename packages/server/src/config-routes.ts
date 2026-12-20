@@ -51,6 +51,7 @@ import {
   checkRouterExpressions,
   resolveModelRouterSync,
   type TeamPolicyView,
+  WORKTREE_CONFIG_FILE,
 } from "@agentrail/workflow";
 import type { Context, Hono } from "hono";
 import { parse as parseYaml } from "yaml";
@@ -358,6 +359,8 @@ export function validateOverlay(
     }
 
     if (format !== "yaml" && format !== "json") continue;
+    // The desktop daemon reads this file and checks it; it has no document kind.
+    if (rel === WORKTREE_CONFIG_FILE) continue;
     let parsed: unknown;
     try {
       parsed = format === "json" ? JSON.parse(content) : parseYaml(content);

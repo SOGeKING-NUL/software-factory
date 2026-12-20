@@ -41,6 +41,7 @@ import {
   type Scenario,
   scopeOf,
   simulate,
+  WORKTREE_CONFIG_FILE,
 } from "@agentrail/workflow";
 import { isRecord } from "./requests.ts";
 
@@ -221,6 +222,7 @@ function factoryDocuments(merged: ReadonlyMap<string, string>): FactoryDocument[
   const docs: FactoryDocument[] = [];
   for (const [rel, content] of [...merged.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     if (!/\.ya?ml$/i.test(rel) || NOT_CONFIG.has(rel.split("/")[0] ?? "")) continue;
+    if (rel === WORKTREE_CONFIG_FILE) continue;
     let parsed: { data: unknown; typed: unknown };
     try {
       parsed = parseTypedYaml(content);

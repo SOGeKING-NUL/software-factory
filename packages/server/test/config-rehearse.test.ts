@@ -234,6 +234,18 @@ describe("Config Studio draft rehearsal", () => {
   );
 
   it(
+    "rehearses a repository that declares worktree hooks",
+    async () => {
+      const { dir } = makeWorkspace();
+      writeFileSync(join(dir, ".factory", "worktree.yaml"), "postCreate:\n  - bun install\n");
+      const { json } = await rehearse(app(dir), { title: "Fix checkout rounding" });
+      expect(json.diagnostics).toEqual([]);
+      expect(json.ok).toBe(true);
+    },
+    ENGINE_TIMEOUT,
+  );
+
+  it(
     "reports draft and scenario errors instead of rehearsing",
     async () => {
       const { dir } = makeWorkspace();

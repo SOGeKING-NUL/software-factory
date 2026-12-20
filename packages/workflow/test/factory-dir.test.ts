@@ -40,6 +40,19 @@ describe("readFactoryDir", () => {
     ]);
   });
 
+  it("leaves out the worktree hooks at the top, and nothing else by that name", () => {
+    const root = factoryDir({
+      "factory.yaml": "kind: Factory\n",
+      "worktree.yaml": "postCreate:\n  - bun install\n",
+      "gates/worktree.yaml": "kind: Gate\n",
+    });
+    const read = readFactoryDir(root);
+    expect(read.ok && read.value.map((d) => d.file)).toEqual([
+      ".factory/factory.yaml",
+      ".factory/gates/worktree.yaml",
+    ]);
+  });
+
   it("doesn't fail on a catalog file that isn't valid YAML", () => {
     const root = factoryDir({
       "factory.yaml": "kind: Factory\n",
