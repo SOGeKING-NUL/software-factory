@@ -10,9 +10,12 @@ import { DEFAULT_AGENT_FILES, loadAgent } from "@agentrail/agent-stage";
 import { resolveVerifyPlan } from "@agentrail/verify";
 import { compileFactory, readFactoryDir } from "@agentrail/workflow";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { parseArgs } from "../src/args.ts";
+import { detectStack } from "../src/detect.ts";
 import { loadFactoryConfig } from "../src/gate-config.ts";
 import { factoryName, githubSlug } from "../src/init.ts";
+import { initFiles } from "../src/init-templates.ts";
 import { run, runAsync } from "../src/main.ts";
 import {
   BUN_REPO,
@@ -552,6 +555,17 @@ describe("init helpers", () => {
     expect(factoryName("/tmp/.hidden.")).toBe("hidden");
     expect(factoryName("/tmp/___")).toBe("factory");
     expect(factoryName(`/tmp/${"a".repeat(80)}`)).toHaveLength(63);
+  });
+
+  it("quotes a name that YAML would read as a number, a boolean or null", () => {
+    const stack = detectStack(repoOf(BUN_REPO).dir);
+    const name = (value: string) =>
+      initFiles({ name: value, stack, repo: undefined, verifyOnly: true }).find(
+        (f) => f.path === "factory.yaml",
+      )?.content;
+    for (const value of ["2048", "007", "1.0", "1e5", "true", "null"])
+      expect(parse(name(value) ?? "").metadata.name).toBe(value);
+    expect(name("my-app")).toContain("\n  name: my-app\n");
   });
 
   it("reads owner/name from GitHub remotes only", () => {

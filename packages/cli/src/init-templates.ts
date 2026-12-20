@@ -12,6 +12,7 @@
  * errors and no warnings, and that the agent workflow compiles.
  */
 import { DEFAULT_AGENT_FILES, DEFAULT_AGENTS } from "@agentrail/agent-stage";
+import { stringify } from "yaml";
 import type { Stack } from "./detect.ts";
 
 export interface InitInput {
@@ -117,7 +118,7 @@ ${input.repo ? `          repos: [${q(input.repo)}]\n` : ""}          label: ${i
 apiVersion: factory/v1beta1
 kind: Factory
 metadata:
-  name: ${input.name}
+  name: ${stringify(input.name).trim()}
 spec:
   intake:
     sources:
