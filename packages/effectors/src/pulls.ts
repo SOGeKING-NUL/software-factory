@@ -62,7 +62,8 @@ async function findByHead(context: Context, ref: string, base: string, mode: "an
   return { ok: true as const, value: pull && restPull(pull) };
 }
 
-function sourceNumber(context: Context, kind: "issue" | "pull_request") {
+/** `issue_comment` finds the pull request a comment was made on; GitHub sends those as issue comments. */
+function sourceNumber(context: Context, kind: "issue" | "pull_request" | "issue_comment") {
   const { repo, source } = context.request.workItem;
   if (
     (repo && repo.toLowerCase() !== context.slug.toLowerCase()) ||
@@ -166,7 +167,8 @@ export async function comment(context: Context) {
   const target =
     request.params.number ??
     sourceNumber(context, "issue") ??
-    sourceNumber(context, "pull_request");
+    sourceNumber(context, "pull_request") ??
+    sourceNumber(context, "issue_comment");
   const text = request.params.body;
   if (!positiveInt(target) || typeof text !== "string" || !text.trim())
     return fail("invalid_params", "A comment requires an issue or PR number and a body");

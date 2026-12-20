@@ -354,6 +354,30 @@ ${ownMarker}`,
     fake.done();
   });
 
+  it("comments on the pull request whose comment started the run", async () => {
+    const effect = "github.comment";
+    const endpoint = `${path}/issues/8/comments`;
+    const body = `${marker(effect)}\n\nTriaged.`;
+    const url = `${prUrl}#issuecomment-18`;
+    const fake = recorded([
+      { path: `${endpoint}?per_page=100`, response: [] },
+      {
+        path: endpoint,
+        method: "POST",
+        request: { body },
+        response: { id: 18, body, html_url: url, user: { login: botLogin } },
+      },
+    ]);
+    const source = { type: "github.issue_comment", externalId: `${slug}#8`, url: prUrl };
+    expect(
+      await fake.apply(effect, {
+        workItem: { ...issue, source },
+        params: { body: "Triaged." },
+      }),
+    ).toEqual({ ok: true, result: { id: 18, number: 8, url }, externalUrl: url });
+    fake.done();
+  });
+
   it("serializes overlapping deliveries of a pull request comment", async () => {
     const effect = "github.comment";
     const endpoint = `${path}/issues/8/comments`;
