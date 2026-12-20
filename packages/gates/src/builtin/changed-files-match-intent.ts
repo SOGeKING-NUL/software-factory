@@ -129,10 +129,9 @@ export function scopeFromText(text: string): DeclaredScope | null {
       }
       continue;
     }
-    // A list under the label; a blank line between the label and the list is fine.
-    let j = i + 1;
-    while (j < lines.length && (lines[j] as string).trim() === "") j++;
-    for (; j < lines.length; j++) {
+    // A list under the label; blank lines before it and between its items are fine.
+    for (let j = i + 1; j < lines.length; j++) {
+      if ((lines[j] as string).trim() === "") continue;
       const item = LIST_ITEM.exec(lines[j] as string);
       if (!item) break;
       const entry = entryOf(item[1] ?? "", false);

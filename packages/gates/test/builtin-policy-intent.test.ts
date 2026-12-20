@@ -295,6 +295,17 @@ describe("scopeFromText", () => {
     expect(scopeFromText("scope:\n- src/**\n")).toEqual({ paths: ["src/**"] });
   });
 
+  it("reads a list with blank lines between its items, up to the next text", () => {
+    expect(
+      scopeFromText(
+        "## Scope\n\n- src/billing/**\n\n- docs/billing.md\n\nNotes\n\n- src/other/**\n",
+      ),
+    ).toEqual({ paths: ["src/billing/**", "docs/billing.md"] });
+    expect(scopeFromText("## Scope\n- src/**\n\n## Steps\n- docs/**\n")).toEqual({
+      paths: ["src/**"],
+    });
+  });
+
   it("does not mistake prose for paths", () => {
     expect(scopeFromText("Scope: all billing customers")).toBeNull();
     expect(scopeFromText("Scope: everything.")).toBeNull();
